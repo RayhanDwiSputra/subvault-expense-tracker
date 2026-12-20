@@ -2,7 +2,7 @@
 
 > Project status: In Development (Target Release: December 25, 2026)
 
-Aplikasi web untuk melacak langganan rutin dan pengeluaran pribadi dengan antarmuka modern bertema *dark mode*, pengingat jatuh tempo, visualisasi grafik, dan export laporan ke CSV.
+A web application designed to track recurring subscriptions and personal expenses with a modern dark mode interface, due-date alerts, data visualization, and CSV report exports.
 
 ## Tech Stack
 - **Backend:** PHP (PDO)
@@ -10,16 +10,16 @@ Aplikasi web untuk melacak langganan rutin dan pengeluaran pribadi dengan antarm
 - **Frontend:** HTML5, Tailwind CSS, Vanilla JavaScript, Chart.js
 
 ## Planned Features
-- [ ] CRUD daftar langganan rutin (Tambah, Tampil, Edit, Hapus)
-- [ ] Kalkulasi otomatis estimasi tagihan bulanan & status jatuh tempo
-- [ ] Visualisasi porsi pengeluaran per kategori (Chart.js)
-- [ ] Export data langganan ke CSV
-- [ ] Filter & pencarian cepat
+- [ ] Full CRUD for recurring subscriptions (Create, Read, Update, Delete)
+- [ ] Automatic monthly billing estimation & due-date status alerts
+- [ ] Category-based spending visualization (Chart.js)
+- [ ] Export subscription reports to CSV
+- [ ] Quick search & category filtering
 
 ## 6-Day Roadmap (Dec 20 – 25, 2026)
-- **Day 1 (20 Dec):** Project structure, MySQL schema, PDO connection & GitHub setup
-- **Day 2 (21 Dec):** Dark mode layout & Create/Read subscriptions
-- **Day 3 (22 Dec):** Update/Delete, validation & category filters
-- **Day 4 (23 Dec):** Dashboard analytics, Chart.js & UI polish
-- **Day 5 (24 Dec):** Testing, bug fixing & CSV export
-- **Day 6 (25 Dec):** Final documentation, screenshots & release
+- **Day 1 (Dec 20):** Project structure, MySQL schema, PDO connection & GitHub setup
+- **Day 2 (Dec 21):** Dark mode layout & Create/Read subscriptions
+- **Day 3 (Dec 22):** Update/Delete, form validation & category filters
+- **Day 4 (Dec 23):** Dashboard analytics, Chart.js & UI polish
+- **Day 5 (Dec 24):** Testing, bug fixing & CSV export
+- **Day 6 (Dec 25):** Final documentation, screenshots & release
