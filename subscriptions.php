@@ -4,16 +4,41 @@ require_once 'includes/functions.php';
 
 $pageTitle = 'Subscriptions';
 
-// Ambil semua kategori untuk dropdown form
+// Filter & search parameters
+$search     = trim($_GET['q'] ?? '');
+$categoryId = (int)($_GET['category_id'] ?? 0);
+$status     = $_GET['status'] ?? '';
+
+// Ambil semua kategori untuk dropdown form & filter
 $categories = $pdo->query("SELECT id, name, color_hex FROM categories ORDER BY name ASC")->fetchAll();
 
-// Ambil semua langganan beserta nama & warna kategori
-$subscriptions = $pdo->query("
+// Query langganan dengan filter opsional
+$sql = "
     SELECT s.*, c.name AS category_name, c.color_hex
     FROM subscriptions s
     LEFT JOIN categories c ON s.category_id = c.id
-    ORDER BY s.next_due_date ASC
-")->fetchAll();
+    WHERE 1=1
+";
+$params = [];
+
+if ($search !== '') {
+    $sql .= ' AND (s.service_name LIKE :q OR s.notes LIKE :q)';
+    $params[':q'] = '%' . $search . '%';
+}
+if ($categoryId > 0) {
+    $sql .= ' AND s.category_id = :category_id';
+    $params[':category_id'] = $categoryId;
+}
+if (in_array($status, ['active', 'paused', 'cancelled'], true)) {
+    $sql .= ' AND s.status = :status';
+    $params[':status'] = $status;
+}
+
+$sql .= ' ORDER BY s.next_due_date ASC';
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$subscriptions = $stmt->fetchAll();
 
 require_once 'includes/header.php';
 ?>
@@ -28,13 +53,29 @@ require_once 'includes/header.php';
     </span>
 </div>
 
-<?php if (isset($_GET['success']) && $_GET['success'] === 'added'): ?>
+<?php if (isset($_GET['success'])): ?>
+    <?php
+    $successMsg = match ($_GET['success']) {
+        'added'   => 'Subscription successfully added to your vault.',
+        'updated' => 'Subscription updated.',
+        'deleted' => 'Subscription deleted.',
+        default   => 'Action completed.',
+    };
+    ?>
     <div class="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
-        Subscription successfully added to your vault.
+        <?= e($successMsg) ?>
     </div>
 <?php elseif (isset($_GET['error'])): ?>
+    <?php
+    $errorMsg = match ($_GET['error']) {
+        'invalid_input' => 'Please fill in all required fields with valid values.',
+        'invalid_id'    => 'Invalid subscription ID.',
+        'not_found'     => 'Subscription not found.',
+        default         => 'Database error occurred. Please try again.',
+    };
+    ?>
     <div class="mb-6 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
-        <?= $_GET['error'] === 'invalid_input' ? 'Please fill in all required fields with valid values.' : 'Database error occurred. Please try again.' ?>
+        <?= e($errorMsg) ?>
     </div>
 <?php endif; ?>
 
@@ -111,11 +152,39 @@ require_once 'includes/header.php';
     <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
             <h2 class="text-base font-semibold text-white">Your Subscriptions</h2>
+            <?php if ($search !== '' || $categoryId > 0 || $status !== ''): ?>
+                <a href="subscriptions.php" class="text-xs text-emerald-400 hover:underline">Reset filters</a>
+            <?php endif; ?>
         </div>
+
+        <!-- Filter & Search -->
+        <form method="GET" class="p-4 border-b border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-slate-950/30">
+            <input type="text" name="q" value="<?= e($search) ?>" placeholder="Search service or notes..."
+                   class="sm:col-span-2 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+            <select name="category_id" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white">
+                <option value="0">All categories</option>
+                <?php foreach ($categories as $cat): ?>
+                    <option value="<?= (int)$cat['id'] ?>" <?= $categoryId === (int)$cat['id'] ? 'selected' : '' ?>>
+                        <?= e($cat['name']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <div class="flex gap-2">
+                <select name="status" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white">
+                    <option value="">All status</option>
+                    <?php foreach (['active', 'paused', 'cancelled'] as $st): ?>
+                        <option value="<?= $st ?>" <?= $status === $st ? 'selected' : '' ?>><?= ucfirst($st) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium shrink-0">
+                    Filter
+                </button>
+            </div>
+        </form>
 
         <?php if (empty($subscriptions)): ?>
             <div class="p-10 text-center">
-                <p class="text-slate-400 text-sm">No subscriptions yet. Add your first recurring service on the left.</p>
+                <p class="text-slate-400 text-sm">No subscriptions match your current filter.</p>
             </div>
         <?php else: ?>
             <div class="overflow-x-auto">
@@ -127,6 +196,7 @@ require_once 'includes/header.php';
                             <th class="px-5 py-3 font-medium">Price</th>
                             <th class="px-5 py-3 font-medium">Next Due</th>
                             <th class="px-5 py-3 font-medium">Status</th>
+                            <th class="px-5 py-3 font-medium text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-800">
@@ -165,6 +235,20 @@ require_once 'includes/header.php';
                                     <span class="px-2.5 py-1 rounded-full text-xs capitalize border <?= $badgeStyle ?>">
                                         <?= e($sub['status']) ?>
                                     </span>
+                                </td>
+                                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                    <a href="edit_sub.php?id=<?= (int)$sub['id'] ?>"
+                                       class="inline-block px-2.5 py-1 rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800 text-xs mr-1.5">
+                                        Edit
+                                    </a>
+                                    <form action="actions/delete_sub.php" method="POST" class="inline"
+                                          onsubmit="return confirm('Delete <?= e(addslashes($sub['service_name'])) ?>?');">
+                                        <input type="hidden" name="id" value="<?= (int)$sub['id'] ?>">
+                                        <button type="submit"
+                                                class="px-2.5 py-1 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 text-xs">
+                                            Delete
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
